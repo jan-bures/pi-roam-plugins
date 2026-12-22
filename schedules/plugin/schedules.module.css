@@ -1,0 +1,291 @@
+/* The Schedules screen, in the main area or beside a chat: its host insets it, it follows its own width. Elanor's
+ * tokens only. */
+
+.page {
+	container-type: inline-size;
+	max-inline-size: 40rem;
+}
+
+/* A phone shows a session's tab to the screen's edges. */
+@media (width < 48rem) {
+	.pane {
+		padding: var(--semantic-dimension-space-padding-large);
+	}
+}
+
+.page,
+.form {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-medium);
+	min-inline-size: 0;
+}
+
+.head,
+.itemHead {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--semantic-dimension-space-gap-medium);
+}
+
+.head > :first-child,
+.itemHead > :first-child {
+	flex: 1;
+	min-inline-size: 0;
+}
+
+.head > :last-child,
+.itemHead > :last-child {
+	flex: none;
+}
+
+.title,
+.name {
+	margin: 0;
+	overflow-wrap: anywhere;
+}
+
+.name {
+	font: var(--semantic-typography-ui-primary);
+	font-weight: var(--semantic-font-weight-ui-selected);
+}
+
+.quiet {
+	margin: 0;
+	overflow-wrap: anywhere;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.problem {
+	margin: 0;
+	overflow-wrap: anywhere;
+	color: var(--semantic-color-text-negative);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.list,
+.runs {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-medium);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.list {
+	gap: 0;
+	border-block-start: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-secondary);
+}
+
+.runs {
+	gap: var(--semantic-dimension-space-gap-x-small);
+	padding-block-start: var(--semantic-dimension-space-padding-x-small);
+}
+
+.item {
+	display: flex;
+	flex-direction: column;
+	align-items: stretch;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	padding-block: var(--semantic-dimension-space-padding-large);
+	border-block-end: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-secondary);
+}
+
+.facts {
+	font: var(--semantic-typography-ui-secondary);
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-xx-small);
+	overflow-wrap: anywhere;
+}
+
+.last {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	column-gap: var(--semantic-dimension-space-gap-small);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.acts,
+.formActs {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-x-small);
+}
+
+.delete {
+	margin-inline-start: auto;
+}
+
+.formActs {
+	justify-content: flex-end;
+}
+
+.start {
+	align-self: flex-start;
+}
+
+/* The browser's own time and date fields: they open the phone's pickers. */
+.native {
+	max-inline-size: 100%;
+	min-block-size: var(--semantic-dimension-size-medium);
+	box-sizing: border-box;
+	padding-inline: var(--semantic-dimension-space-padding-small);
+	border: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-primary);
+	border-radius: var(--semantic-dimension-radius-medium);
+	background: transparent;
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-primary);
+}
+
+.native:focus-visible {
+	outline: var(--semantic-dimension-border-width-focus-halo) solid var(--semantic-color-focus-halo);
+}
+
+.zone {
+	inline-size: 14rem;
+	max-inline-size: 100%;
+}
+
+.count {
+	inline-size: 6rem;
+}
+
+.daysRow {
+	border-block-end: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-secondary);
+	padding: var(--semantic-dimension-space-padding-small);
+}
+
+.days {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	min-inline-size: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+.legend {
+	padding: 0;
+	padding-block-end: var(--semantic-dimension-space-padding-x-small);
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-primary);
+}
+
+/* A day: its checkbox covers it unseen, so a press, the keyboard and a screen reader all meet a checkbox. */
+.day {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-inline-size: 2.75rem;
+	min-block-size: var(--semantic-dimension-size-medium);
+	border: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-secondary);
+	border-radius: var(--semantic-dimension-radius-medium);
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.day input {
+	position: absolute;
+	inset: 0;
+	margin: 0;
+	opacity: 0;
+	cursor: pointer;
+}
+
+.day:has(input:checked) {
+	border-color: var(--semantic-color-text-primary);
+	background: var(--semantic-color-background-fill-ghost-neutral-active);
+	color: var(--semantic-color-text-primary);
+}
+
+.day:has(input:focus-visible) {
+	outline: var(--semantic-dimension-border-width-focus-halo) solid var(--semantic-color-focus-halo);
+}
+
+.hook {
+	padding-inline: var(--semantic-dimension-space-padding-small);
+}
+
+.value {
+	min-inline-size: 0;
+}
+
+.valueRow {
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-x-small);
+}
+
+.code {
+	flex: 1;
+	min-inline-size: 0;
+	overflow-wrap: anywhere;
+	user-select: all;
+}
+
+/* In a pane as narrow as a phone the zone takes what the label leaves. */
+@container (width < 26rem) {
+	.zone {
+		inline-size: 11rem;
+	}
+
+	.head {
+		flex-direction: column;
+		align-items: stretch;
+	}
+}
+
+/* The session details card's rows. */
+.details {
+	display: flex;
+	flex-direction: column;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.detail {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: var(--semantic-dimension-space-gap-medium);
+	inline-size: calc(100% + 2 * var(--details-row-inset, 0px));
+	margin-inline: calc(-1 * var(--details-row-inset, 0px));
+	padding-block: var(--semantic-dimension-space-padding-x-small);
+	padding-inline: var(--details-row-inset, 0px);
+	border: 0;
+	border-radius: var(--semantic-dimension-radius-small);
+	background: none;
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-secondary);
+	text-align: start;
+	cursor: pointer;
+}
+
+.detail:hover {
+	background: var(--semantic-color-background-fill-ghost-neutral-hover);
+}
+
+.detail:focus-visible {
+	outline: var(--semantic-dimension-border-width-focus-halo) solid var(--semantic-color-focus-halo);
+}
+
+.detail > :first-child {
+	min-inline-size: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.detail > :last-child {
+	flex: none;
+	color: var(--semantic-color-text-secondary);
+}

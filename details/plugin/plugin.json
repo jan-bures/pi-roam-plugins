@@ -1,0 +1,9 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "local.details",
+	"version": "0.1.0",
+	"title": "Session details",
+	"description": "A card beside a session's chat: where it works, Git changes, its subagents and its context. Other plugins add sections to it.",
+	"icon": "view_agenda",
+	"requires": ["pi.coding", "pi.sessions", "pi.transcript"]
+}

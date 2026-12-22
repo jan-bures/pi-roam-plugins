@@ -1,0 +1,168 @@
+/* The usage page, the title bar's figure and the details panel's rows. Elanor's tokens only. */
+
+/* The column of the coding app's own pages of rows (Settings, Inbox). */
+.page {
+	inline-size: 100%;
+	max-inline-size: 40rem;
+	margin-inline: auto;
+}
+
+/* The page's first heading needs no room above it: nothing is there. */
+.sections {
+	margin-block-start: calc(-1 * var(--semantic-dimension-space-padding-medium));
+}
+
+.pane {
+	block-size: 100%;
+	overflow: auto;
+	padding: var(--semantic-dimension-space-padding-medium);
+}
+
+.plans {
+	border-block-start: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-secondary);
+}
+
+.plan {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-medium);
+	padding-block: var(--semantic-dimension-space-padding-large);
+	padding-inline: var(--semantic-dimension-space-padding-small);
+	border-block-end: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-secondary);
+}
+
+.planName {
+	margin: 0;
+	font: var(--semantic-typography-ui-primary);
+	font-weight: var(--semantic-font-weight-ui-selected);
+}
+
+.head,
+.line {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: last baseline;
+	justify-content: space-between;
+	gap: var(--semantic-dimension-space-gap-x-small) var(--semantic-dimension-space-gap-medium);
+}
+
+.limit {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	font: var(--semantic-typography-ui-primary);
+}
+
+.tables {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-large);
+	padding-inline: var(--semantic-dimension-space-padding-small);
+}
+
+.figure {
+	font-variant-numeric: tabular-nums;
+}
+
+.muted {
+	margin: 0;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.problem {
+	margin: 0;
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.addresses {
+	overflow-wrap: anywhere;
+	margin-block: var(--semantic-dimension-space-gap-x-small);
+	padding-inline-start: var(--semantic-dimension-space-padding-large);
+}
+
+.neutral {
+	color: inherit;
+}
+
+.warning {
+	color: var(--semantic-color-text-warning);
+}
+
+.negative {
+	color: var(--semantic-color-text-negative);
+}
+
+.name {
+	font-weight: inherit;
+	overflow-wrap: anywhere;
+}
+
+.nested {
+	display: block;
+	padding-inline-start: var(--semantic-dimension-space-padding-medium);
+}
+
+.strong {
+	font-weight: 600;
+}
+
+.chip {
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.details {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.detailsRow {
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-small);
+	min-block-size: var(--semantic-dimension-size-medium);
+	/* Its hover fill hangs out to the card's own rows. */
+	margin-inline: calc(-1 * var(--details-row-inset, 0px));
+	padding-inline: var(--details-row-inset, 0px);
+	border-radius: var(--semantic-dimension-radius-small);
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-secondary);
+	text-decoration: none;
+}
+
+.detailsRow:focus-visible {
+	outline: var(--semantic-dimension-border-width-focus-halo) solid var(--semantic-color-focus-ring);
+}
+
+@media (hover: hover) {
+	.detailsRow:hover {
+		background: var(--semantic-color-background-fill-ghost-neutral-hover);
+	}
+}
+
+@media (width < 48rem) {
+	.detailsRow {
+		min-block-size: var(--semantic-dimension-size-x-large);
+	}
+}
+
+.detailsPlan {
+	flex: none;
+}
+
+.detailsLimit {
+	flex: 1 1 auto;
+	min-inline-size: 0;
+	overflow: hidden;
+	color: var(--semantic-color-text-secondary);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* The rail's link while its page shows: the fill the rail's own pressed buttons keep. */
+.shown {
+	background: var(--semantic-color-background-fill-ghost-neutral-active);
+}

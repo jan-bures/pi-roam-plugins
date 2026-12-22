@@ -1,0 +1,8 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "local.usage",
+	"version": "0.1.0",
+	"title": "Usage",
+	"description": "How much of your Claude, Codex and OpenCode Go plans is used and when the limits reset, and what Pi itself used per day and model.",
+	"icon": "monitoring"
+}

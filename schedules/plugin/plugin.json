@@ -1,0 +1,9 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "local.schedules",
+	"version": "0.1.0",
+	"title": "Schedules",
+	"description": "Start an agent at a time, again and again, or when a webhook arrives.",
+	"icon": "history",
+	"requires": ["pi.sessions", "pi.harness", "pi.secrets"]
+}

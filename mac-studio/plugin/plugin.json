@@ -1,0 +1,9 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "local.macstudio",
+	"version": "0.1.0",
+	"title": "Mac Studio",
+	"description": "Auto-discovers and refreshes models from the local Mac Studio gateway.",
+	"icon": "computer",
+	"requires": ["pi.providers"]
+}

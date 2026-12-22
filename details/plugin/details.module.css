@@ -1,0 +1,281 @@
+/* The details (host.tsx, panel.tsx): the card beside the chat, its popover and sheet, and their rows. Elanor's tokens
+ * only. */
+
+/* A conversation's view inside Pi's drop zone, laid out as the zone lays out its content (chat-shift.tsx). What reaches
+ * past its start edge is cut and takes no press; `clip`, not `hidden`: nothing can scroll it back into view. */
+.chatView,
+.chatMoved {
+	display: flex;
+	flex: 1;
+	min-block-size: 0;
+	min-inline-size: 0;
+}
+
+.chatView {
+	overflow-x: clip;
+}
+
+.chatMoved {
+	flex-direction: column;
+}
+
+/* In the session's frame without taking room; the card and the probe are placed from it. */
+.anchor {
+	position: relative;
+	flex: none;
+	block-size: 0;
+	z-index: 1;
+}
+
+.probe {
+	position: fixed;
+	inset: 0;
+	block-size: 0;
+	overflow: hidden;
+	visibility: hidden;
+	pointer-events: none;
+}
+
+.cardWidth,
+.card,
+.popover {
+	inline-size: 18rem;
+}
+
+.card,
+.popover {
+	box-sizing: border-box;
+	overflow-x: hidden;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	scrollbar-width: thin;
+	padding: 0;
+}
+
+.card {
+	position: absolute;
+	border: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-edge);
+	border-radius: var(--semantic-dimension-radius-medium);
+	background: var(--semantic-color-background-canvas);
+	color: var(--semantic-color-text-primary);
+}
+
+.popover {
+	max-inline-size: var(--available-width);
+}
+
+.popover:focus {
+	outline: none;
+}
+
+.view {
+	flex: 1;
+	min-block-size: 0;
+	overflow-y: auto;
+}
+
+.panel {
+	display: flex;
+	flex-direction: column;
+	font: var(--semantic-typography-ui-secondary);
+
+	/* How far a row's fill reaches past its text, and the text's start below the headings. */
+	--details-row-inset: var(--semantic-dimension-space-control-padding-inline-small);
+}
+
+/* A section shows once its content drew something. */
+.section {
+	display: none;
+	flex-direction: column;
+	padding: var(--semantic-dimension-space-padding-small);
+	border-block-start: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+}
+
+.section:has(> .body > *) {
+	display: flex;
+}
+
+.section:nth-child(1 of :has(> .body > *)) {
+	border-block-start: 0;
+}
+
+.body {
+	display: flex;
+	flex-direction: column;
+	min-inline-size: 0;
+}
+
+/* Another plugin's content starts where the headings do; a row of its own with a fill hangs out by the inset. */
+.added {
+	padding-inline: var(--details-row-inset);
+}
+
+.heading {
+	margin: 0;
+	padding: var(--semantic-dimension-space-control-padding-block-small) var(--details-row-inset);
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-tertiary);
+}
+
+.row {
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-small);
+	box-sizing: border-box;
+	inline-size: 100%;
+	min-inline-size: 0;
+	min-block-size: var(--semantic-dimension-size-medium);
+	margin: 0;
+	border: 0;
+	border-radius: var(--semantic-dimension-radius-small);
+	padding-block: 0;
+	padding-inline: var(--details-row-inset);
+	background: none;
+	color: var(--semantic-color-text-primary);
+	font: inherit;
+	text-align: start;
+}
+
+button.row:not(:disabled) {
+	cursor: pointer;
+}
+
+@media (hover: hover) {
+	button.row:hover:not(:disabled) {
+		background: var(--semantic-color-background-fill-ghost-neutral-hover);
+	}
+}
+
+button.row:focus-visible {
+	outline: var(--semantic-dimension-border-width-focus-halo) solid var(--semantic-color-focus-halo);
+	outline-offset: 0;
+}
+
+.icon,
+.lead {
+	flex: none;
+	inline-size: var(--semantic-dimension-size-icon);
+	block-size: var(--semantic-dimension-size-icon);
+	color: var(--semantic-color-icon-secondary);
+}
+
+.lead {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.cut {
+	min-inline-size: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.path {
+	display: flex;
+	flex: 1;
+	min-inline-size: 0;
+	-webkit-user-select: text;
+	user-select: text;
+}
+
+.path > .cut {
+	color: var(--semantic-color-text-secondary);
+}
+
+/* Cut only once the way to it is gone. */
+.last {
+	flex: 0 1 auto;
+	max-inline-size: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.path > .cut {
+	flex: 0 100000 auto;
+}
+
+.copy {
+	flex: none;
+	margin-inline-end: calc(-1 * var(--details-row-inset));
+}
+
+.quiet {
+	color: var(--semantic-color-text-secondary);
+}
+
+.end {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-small);
+	margin-inline-start: auto;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-tertiary);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.doing {
+	max-inline-size: 6rem;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.plus {
+	color: var(--semantic-color-text-positive);
+}
+
+.minus {
+	color: var(--semantic-color-text-negative);
+}
+
+.chevron {
+	inline-size: var(--semantic-dimension-size-icon-small);
+	block-size: var(--semantic-dimension-size-icon-small);
+	transition: transform var(--semantic-transition-movement-disclosure);
+}
+
+[data-panel-open] .chevron {
+	transform: rotate(90deg);
+}
+
+.context {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--semantic-dimension-space-gap-small);
+	min-block-size: var(--semantic-dimension-size-medium);
+	padding-inline: var(--details-row-inset);
+	white-space: nowrap;
+}
+
+/* The last figure's own padding hangs out, so its text ends where the rows' do. */
+.context > :last-child {
+	margin-inline-end: calc(-1 * var(--semantic-dimension-space-gap-small));
+}
+
+/* The card has no width for the cache figure; the composer has it, and the context's own popover then says it. */
+.context [data-figure="cache"] {
+	display: none;
+}
+
+.contextLabel {
+	color: var(--semantic-color-text-secondary);
+}
+
+@media (pointer: coarse) {
+	.row,
+	.context {
+		min-block-size: var(--semantic-dimension-size-x-large);
+	}
+}
+
+@media (width < 48rem) {
+	.toggle {
+		inline-size: var(--semantic-dimension-size-x-large);
+		block-size: var(--semantic-dimension-size-x-large);
+	}
+}

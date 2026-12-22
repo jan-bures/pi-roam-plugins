@@ -1,0 +1,8 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "test.sections",
+	"version": "0.1.0",
+	"title": "Sections stub",
+	"description": "A test's contributor to the details card.",
+	"icon": "apps"
+}

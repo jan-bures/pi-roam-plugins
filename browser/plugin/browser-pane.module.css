@@ -1,0 +1,196 @@
+/* The Browser pane (browser-pane.tsx): tabs, address and tools, the live page filling the rest, a status line. */
+
+.pane {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	min-inline-size: 0;
+	min-block-size: 0;
+	/* Its size is its place's, never the page's. */
+	contain: size;
+}
+
+.faded {
+	color: var(--semantic-color-text-secondary);
+}
+
+.tabs {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-xx-small);
+	overflow-x: auto;
+	overscroll-behavior: contain;
+}
+
+.tab {
+	display: inline-flex;
+	flex: 0 1 auto;
+	align-items: center;
+	min-inline-size: calc(2 * var(--semantic-dimension-size-x-large));
+	border-radius: var(--semantic-dimension-radius-small);
+	color: var(--semantic-color-text-secondary);
+}
+
+.tab[data-current] {
+	background: var(--semantic-color-background-secondary);
+	color: var(--semantic-color-text-primary);
+}
+
+.tabName {
+	flex: 1;
+	min-inline-size: 0;
+	min-block-size: var(--semantic-dimension-size-medium);
+	max-inline-size: 12rem;
+	padding-inline: var(--semantic-dimension-space-padding-small);
+	border: 0;
+	background: none;
+	color: inherit;
+	font: var(--semantic-typography-ui-secondary);
+	overflow: hidden;
+	text-align: start;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	cursor: pointer;
+}
+
+.tabName:disabled {
+	cursor: default;
+}
+
+.toolbar {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-xx-small);
+}
+
+.toolbar[data-narrow] button {
+	min-block-size: var(--semantic-dimension-size-x-large);
+	min-inline-size: calc(0.8 * var(--semantic-dimension-size-x-large));
+}
+
+.address {
+	flex: 1;
+	min-inline-size: 0;
+}
+
+.address input {
+	inline-size: 100%;
+}
+
+.stage {
+	position: relative;
+	display: flex;
+	flex: 1;
+	align-items: flex-start;
+	justify-content: center;
+	min-block-size: 0;
+	min-inline-size: 0;
+}
+
+.page[hidden] {
+	display: none;
+}
+
+.page {
+	position: relative;
+	flex: none;
+}
+
+.canvas {
+	display: block;
+	block-size: 100%;
+	inline-size: 100%;
+	border-radius: var(--semantic-dimension-radius-small);
+	box-shadow: 0 0 0 var(--semantic-dimension-border-width-small) var(--semantic-color-border-secondary);
+	touch-action: none;
+	-webkit-user-select: none;
+	user-select: none;
+}
+
+.page:focus-within .canvas {
+	outline: var(--semantic-dimension-border-width-focus-halo) solid var(--semantic-color-focus-halo);
+}
+
+.page[data-picking] .canvas {
+	cursor: crosshair;
+}
+
+.outline {
+	position: absolute;
+	border: var(--semantic-dimension-border-width-default) solid var(--semantic-color-icon-information);
+	border-radius: var(--semantic-dimension-radius-small);
+	box-sizing: border-box;
+	pointer-events: none;
+}
+
+/* The hidden field the keys go to: there for the keyboard and screen readers, never in the pointer's way. */
+.sink {
+	position: absolute;
+	inset-block-start: 0;
+	inset-inline-start: 0;
+	inline-size: 1px;
+	block-size: 1px;
+	padding: 0;
+	border: 0;
+	/* Under 16 px a phone zooms in on a focused field. */
+	font-size: 16px;
+	opacity: 0;
+	outline: none;
+	pointer-events: none;
+	resize: none;
+}
+
+.empty {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	align-self: center;
+	gap: var(--semantic-dimension-space-gap-small);
+	color: var(--semantic-color-text-secondary);
+	text-align: center;
+}
+
+.empty svg {
+	inline-size: var(--semantic-dimension-size-large);
+	block-size: var(--semantic-dimension-size-large);
+}
+
+.options {
+	position: absolute;
+	inset-block-start: var(--semantic-dimension-space-padding-medium);
+	display: flex;
+	flex-direction: column;
+	align-items: stretch;
+	max-block-size: calc(100% - 2 * var(--semantic-dimension-space-padding-medium));
+	max-inline-size: calc(100% - 2 * var(--semantic-dimension-space-padding-medium));
+	min-inline-size: var(--semantic-dimension-size-min-width-dropdown);
+	padding: var(--semantic-dimension-space-padding-x-small);
+	border: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-secondary);
+	border-radius: var(--semantic-dimension-radius-medium);
+	background: var(--semantic-color-background-primary);
+	overflow-y: auto;
+	overscroll-behavior: contain;
+}
+
+.options > * {
+	flex: none;
+}
+
+.footer {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	min-inline-size: 0;
+	padding-inline: var(--semantic-dimension-space-padding-x-small);
+}
+
+.footer .said {
+	flex: 1;
+	min-inline-size: 0;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}

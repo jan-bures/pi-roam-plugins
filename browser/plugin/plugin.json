@@ -1,0 +1,9 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "local.browser",
+	"version": "0.1.0",
+	"title": "Browser",
+	"description": "A browser beside the chat that you and the agent share: it runs on Pi's machine, and both see and use the same pages.",
+	"icon": "public",
+	"requires": ["pi.environments", "pi.sign-in"]
+}

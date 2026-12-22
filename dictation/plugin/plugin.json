@@ -1,0 +1,9 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "local.dictation",
+	"version": "0.1.0",
+	"title": "Dictation",
+	"description": "Speak into the composer. The words are transcribed on this Pi's own server and land in your draft; the recording is never stored.",
+	"icon": "keyboard",
+	"requires": ["pi.sign-in", "pi.transcript"]
+}

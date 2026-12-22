@@ -1,0 +1,123 @@
+/* The side chat's pane, laid out as a subagent's tab, and the list of side chats. Elanor's tokens only. */
+
+.pane {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-small);
+	min-inline-size: 0;
+	contain: size;
+}
+
+.start {
+	flex: 1;
+	min-block-size: 0;
+	overflow-y: auto;
+}
+
+.intro {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-flow-medium);
+	padding-block: var(--semantic-dimension-space-padding-large);
+	color: var(--semantic-color-text-secondary);
+}
+
+.heading {
+	margin: 0;
+	padding-block-end: var(--semantic-dimension-space-gap-x-small);
+	font: var(--semantic-typography-ui-label);
+}
+
+.gone {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: var(--semantic-dimension-space-flow-medium);
+	padding: var(--semantic-dimension-space-padding-large);
+	color: var(--semantic-color-text-secondary);
+}
+
+.bar {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+}
+
+.readOnly {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	padding-inline-start: var(--semantic-dimension-space-padding-small);
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.rows {
+	display: flex;
+	flex-direction: column;
+	margin-block: 0;
+	/* The rows' words stand on the lines around them, their hover fill past those. */
+	margin-inline: calc(-1 * var(--details-row-inset, var(--semantic-dimension-space-padding-small)));
+	padding: 0;
+	list-style: none;
+}
+
+.row {
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-small);
+	inline-size: 100%;
+	min-block-size: var(--semantic-dimension-size-medium);
+	margin: 0;
+	border: 0;
+	border-radius: var(--semantic-dimension-radius-small);
+	padding-block: 0;
+	padding-inline: var(--details-row-inset, var(--semantic-dimension-space-padding-small));
+	background: none;
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-secondary);
+	text-align: start;
+	cursor: pointer;
+}
+
+/* A finger's height where the pointer is a finger. */
+@media (pointer: coarse) {
+	.row {
+		min-block-size: var(--semantic-dimension-size-x-large);
+	}
+}
+
+.name {
+	flex: 1;
+	min-inline-size: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+@media (hover: hover) {
+	.row:hover {
+		background: var(--semantic-color-background-fill-ghost-neutral-hover);
+	}
+}
+
+.when {
+	flex: none;
+	color: var(--semantic-color-text-secondary);
+	font-variant-numeric: tabular-nums;
+}
+
+.section {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+}
+
+.section .rows {
+	align-self: stretch;
+}
+
+.fold {
+	align-self: flex-start;
+}

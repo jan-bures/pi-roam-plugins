@@ -1,0 +1,9 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "local.side-chat",
+	"version": "0.1.0",
+	"title": "Side chats",
+	"description": "Ask a quick question about a session in a pane beside it (/btw), while its agent keeps working undisturbed.",
+	"icon": "forum",
+	"requires": ["pi.sessions", "pi.transcript"]
+}
