@@ -6,6 +6,7 @@ Plugins for [Pi Roam](https://pi.dev): alerts, a shared browser, side chats, sch
 | --- | --- |
 | [`alerts`](alerts/plugin/README.md) | Push alerts on phone and desktop when an agent needs you, fails or finishes |
 | [`browser`](browser/plugin/README.md) | A browser beside the chat that you and the agent share |
+| [`compaction`](compaction/plugin/README.md) | Long conversations summarized earlier, from a size you choose |
 | [`details`](details/plugin/README.md) | A session's details in a card: place, Git, subagents, limits, context |
 | [`dictation`](dictation/plugin/README.md) | Speak into the composer, transcribed on Pi's own server |
 | [`mac-studio`](mac-studio/plugin/README.md) | The Mac Studio gateway's models |

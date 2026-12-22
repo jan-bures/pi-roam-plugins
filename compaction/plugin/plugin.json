@@ -1,0 +1,9 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "local.compaction",
+	"version": "0.1.0",
+	"title": "Early compaction",
+	"description": "Summarizes long conversations in the background from a size you choose, instead of only when the model's context is nearly full.",
+	"icon": "compress",
+	"requires": ["pi.harness", "pi.providers", "pi.sessions"]
+}
