@@ -11,6 +11,7 @@ import { transcribe } from "./send.ts";
 /** What the person is told after a dictation: a message of the plugin, or a refused call's words. */
 export type Told =
 	| "added"
+	| "sent"
 	| "limit"
 	| "silence"
 	| "offline"
@@ -21,15 +22,25 @@ export type DictationState = "idle" | "starting" | "recording" | "transcribing";
 
 const NOTHING = [] as const;
 
-type Run = { readonly gone: AbortController; recorder?: Recorder | undefined };
+type Run = {
+	readonly gone: AbortController;
+	recorder?: Recorder | undefined;
+	/** Send was pressed: the message goes once the words are in it. */
+	send?: boolean;
+};
 
-export function useDictation({ where, insert, focus }: ComposerButtonProps, level: (level: number) => void) {
+export function useDictation(
+	{ where, insert, focus }: ComposerButtonProps,
+	level: (level: number) => void,
+	submit: () => void,
+) {
 	const hold = useHeld(Dictation, {}, NOTHING);
 	const server = hold.kind === "ready" ? hold.held.plain : undefined;
 	const action = useAction(server);
 	const [state, setState] = useState<DictationState>("idle");
 	const [seconds, setSeconds] = useState(0);
 	const [told, setTold] = useState<Told>();
+	const [sending, setSending] = useState(false);
 	/** The dictation under way: aborted, nothing of it reaches the draft. */
 	const run = useRef<Run | undefined>(undefined);
 
@@ -51,6 +62,7 @@ export function useDictation({ where, insert, focus }: ComposerButtonProps, leve
 		run.current = own;
 		setTold(undefined);
 		setSeconds(0);
+		setSending(false);
 		setState("starting");
 		// The model loads while the person speaks, and they hear at once when there is none.
 		void action
@@ -91,10 +103,20 @@ export function useDictation({ where, insert, focus }: ComposerButtonProps, leve
 		if (answer.text === "") return failed("silence");
 		run.current = undefined;
 		setState("idle");
-		setTold(then);
+		setTold(own.send === true ? "sent" : then);
 		insert(answer.text);
+		if (own.send === true) return submit();
 		// On a touch screen the focus would bring up the keyboard over what was just written.
 		if (!window.matchMedia("(pointer: coarse)").matches) focus();
+	};
+
+	/** Ends the recording, or waits for one that ended, and sends the message with its words. Nothing heard: not sent. */
+	const send = () => {
+		const own = run.current;
+		if (own === undefined || state === "starting") return;
+		own.send = true;
+		setSending(true);
+		void finish("added");
 	};
 
 	// Another conversation's draft in the same composer, or the composer gone: what was said was not meant for it.
@@ -110,6 +132,9 @@ export function useDictation({ where, insert, focus }: ComposerButtonProps, leve
 		ready: server !== undefined,
 		start: () => void start(),
 		finish: () => void finish("added"),
+		send,
+		/** Send was pressed: its words are on their way. */
+		sending,
 		discard,
 		forget: () => setTold(undefined),
 	};

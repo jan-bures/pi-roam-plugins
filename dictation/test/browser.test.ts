@@ -116,6 +116,55 @@ it("works before a session exists, by its keys, and Escape discards", { skip }, 
 	});
 });
 
+it("sends while recording, by the button and by Enter, with what was typed", { skip }, async () => {
+	for (const [viewport, by] of [
+		[DESKTOP, "button"],
+		[DESKTOP, "enter"],
+		[PHONE, "button"],
+	] as const)
+		await opened(ROOT, viewport, "light", async (page, { session, chooseModel }) => {
+			const b = page.browser;
+			await chooseModel();
+			await allowed(b, "granted");
+			await page.open(session);
+			// Nothing typed: the composer's own Send is disabled then, this one isn't.
+			if (by === "enter") await b.type("[data-message]", "Typed");
+			await press(b, "start");
+			await state(b, "recording");
+			assert.equal(await b.evaluate(SENDS), 1, "one Send at a time");
+			await b.wait(`document.querySelector("[data-dictation-time]").textContent === "0:05"`);
+			await b.screenshot(join(SHOTS, `send-${viewport === PHONE ? "phone" : "desktop"}-${by}.png`));
+			if (by === "enter") {
+				await b.click("[data-message]");
+				await b.enter();
+			} else await press(b, "send");
+			await state(b, "idle");
+			// Sent: in the conversation, and the draft is empty.
+			await b.wait(`document.querySelector("[data-message]").textContent.trim() === ""`);
+			await b.wait(`/${by === "enter" ? "Typed " : ""}ask not what your country/i.test(document.body.innerText)`);
+			await b.wait(`document.body.innerText.includes("Fine.")`);
+			// The composer's own is back, once the agent is done and its Stop is gone.
+			await b.wait(`${SENDS} === 1`);
+			assert.deepEqual(b.errors, []);
+		});
+});
+
+it("sends nothing when no speech was heard", { skip }, async () => {
+	await opened(ROOT, DESKTOP, "light", async (page, { session, chooseModel }) => {
+		const b = page.browser;
+		await chooseModel();
+		await allowed(b, "granted");
+		await page.open(session);
+		await b.type("[data-message]", "Keep me");
+		await press(b, "start");
+		await state(b, "recording");
+		// The voice starts after half a second.
+		await press(b, "send");
+		await b.wait(`${PROBLEM}?.innerText.includes("No speech")`);
+		assert.equal((await b.text("[data-message]")).trim(), "Keep me");
+	});
+});
+
 it("says why the microphone can't be used", { skip }, async () => {
 	await opened(ROOT, PHONE, "light", async (page, { session, chooseModel }) => {
 		const b = page.browser;
@@ -150,9 +199,10 @@ it("stops by itself at the limit and keeps the words", { skip }, async () => {
 
 const PROBLEM = `document.querySelector("[data-dictation-problem]")`;
 const LOUD = `[...document.querySelectorAll('[data-dictation="recording"] [aria-hidden] > span')].some((bar) => Number(/scaleY\\((.*)\\)/.exec(bar.style.transform)?.[1]) > 0.4)`;
+const SENDS = `[...document.querySelectorAll('[data-composer-send], [data-dictation-press="send"]')].filter((one) => one.offsetParent !== null).length`;
 type Page = Opened["browser"];
 
-const press = (b: Page, what: "start" | "stop" | "discard") => b.click(`[data-dictation-press="${what}"]`);
+const press = (b: Page, what: "start" | "stop" | "send" | "discard") => b.click(`[data-dictation-press="${what}"]`);
 const state = (b: Page, now: string) => b.wait(`document.querySelector('[data-dictation="${now}"]') !== null`);
 const allowed = (b: Page, setting: "granted" | "denied") =>
 	b.call("Browser.setPermission", { permission: { name: "microphone" }, setting, browserContextId: b.context });

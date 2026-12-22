@@ -1,8 +1,9 @@
 // The microphone beside Send, and the recording's row in its place while one is under way. Stop stands where the
 // microphone was, so a second press in the same spot ends what the first began.
 
-import { IconButton, Stack, Text, Tooltip } from "@earendil-works/elanor-react";
+import { Composer, IconButton, Stack, Text, Tooltip } from "@earendil-works/elanor-react";
 import {
+	ArrowUpwardIcon,
 	CloseIcon,
 	Popover,
 	type Popup,
@@ -15,7 +16,7 @@ import {
 } from "@earendil-works/pi-roam/v1/web";
 import type { ComposerButtonProps } from "@earendil-works/pi-roam/v1/web/transcript";
 import { type ComponentProps, type ReactNode, useCallback, useEffect, useEffectEvent, useMemo, useRef } from "react";
-import { Dictate, Discard } from "./commands.ts";
+import { ComposerSend, Dictate, Discard } from "./commands.ts";
 import styles from "./dictate.module.css";
 import { messages } from "./messages.ts";
 import { MicIcon } from "./mic-icon.tsx";
@@ -35,7 +36,8 @@ export function DictateButton(props: ComposerButtonProps) {
 		for (const [at, bar] of bars.entries())
 			bar.style.transform = bars[at + 1]?.style.transform ?? `scaleY(${Math.max(REST, now)})`;
 	}, []);
-	const dictation = useDictation(props, level);
+	const composer = Composer.useActions();
+	const dictation = useDictation(props, level, () => composer.submit());
 	const { state, told } = dictation;
 	const keys = useCommandKeys(Dictate);
 	const busy = state !== "idle";
@@ -44,7 +46,7 @@ export function DictateButton(props: ComposerButtonProps) {
 		state === "recording" ? dictation.finish : busy || !dictation.ready ? undefined : dictation.start,
 	);
 	useCommand(Discard, busy ? dictation.discard : undefined);
-	useDiscardKey(here, busy, dictation.discard);
+	useComposerKeys(here, busy, dictation);
 
 	const status =
 		state === "recording" ? t("recording") : state === "transcribing" ? t("transcribing") : told ? t(told) : "";
@@ -90,9 +92,25 @@ export function DictateButton(props: ComposerButtonProps) {
 					>
 						<StopCircleIcon />
 					</Tipped>
+					<Tipped
+						button={{
+							"aria-label": t("send"),
+							disabled: state === "starting" || dictation.sending,
+							focusableWhenDisabled: true,
+							onClick: dictation.send,
+							semantic: "information",
+						}}
+						data="send"
+						tip={t("send")}
+					>
+						<ArrowUpwardIcon />
+					</Tipped>
 				</>
 			) : (
-				<Problem forget={dictation.forget} text={told === undefined || told === "added" ? undefined : t(told)}>
+				<Problem
+					forget={dictation.forget}
+					text={told === undefined || told === "added" || told === "sent" ? undefined : t(told)}
+				>
 					<Tipped
 						button={{ "aria-label": t("dictate"), disabled: !dictation.ready, onClick: dictation.start }}
 						data="start"
@@ -187,16 +205,28 @@ function Problem(props: {
 }
 
 /**
- * Escape pressed in the message's text while dictating: taken before the composer sees it, whose own Escape stops the
- * agent. An open list of suggestions and an input method keep theirs.
+ * Escape and the person's Send key pressed in the message's text while dictating: taken before the composer sees them,
+ * whose own Escape stops the agent and whose Send would leave out the words still spoken. An open list of suggestions
+ * and an input method keep theirs; on a touch screen Enter adds a line, as always there.
  */
-function useDiscardKey(here: { readonly current: HTMLElement | null }, busy: boolean, discard: () => void): void {
+function useComposerKeys(
+	here: { readonly current: HTMLElement | null },
+	busy: boolean,
+	{ discard, send }: { readonly discard: () => void; readonly send: () => void },
+): void {
 	const isDiscard = useKeyMatch(Discard);
+	const isSend = useKeyMatch(ComposerSend);
 	const pressed = useEffectEvent((event: KeyboardEvent) => {
 		const listing = event.target instanceof Element && event.target.closest("[data-popup-open]") !== null;
-		if (!isDiscard(event) || event.isComposing || listing) return;
+		if (event.isComposing || listing) return;
+		const inText = event.target instanceof Element && event.target.closest("[data-message]") !== null;
+		const sends = inText && isSend(event) && !window.matchMedia("(pointer: coarse)").matches;
+		if (!sends && !isDiscard(event)) return;
 		event.preventDefault();
-		discard();
+		if (!sends) return discard();
+		// Held back whole: the text's own handler would send what is typed.
+		event.stopPropagation();
+		send();
 	});
 	useEffect(() => {
 		const composer = here.current?.closest<HTMLElement>("[data-composer]");

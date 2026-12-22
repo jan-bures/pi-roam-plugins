@@ -12,6 +12,12 @@ export const Dictate: Command = {
 	keys: ["mod+shift+d"],
 };
 
+/**
+ * The composer's own Send, by its id, to know the person's keys for it. Its contract doesn't export it; were it gone,
+ * no key would match and only the button would send.
+ */
+export const ComposerSend: Command = { id: "pi.transcript.send" as Command["id"], title: messages.message("send") };
+
 export const Discard: Command = {
 	id: dictationPlugin.id("discard"),
 	title: messages.message("discard"),

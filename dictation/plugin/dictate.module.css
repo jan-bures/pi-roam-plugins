@@ -1,9 +1,19 @@
-/* The recording's row takes the microphone's place beside Send: Discard, the level, the time, Stop. */
+/* The recording's row takes the microphone's place beside Send: Discard, the level, the time, Stop, Send. */
 .row {
 	display: flex;
 	flex: none;
 	align-items: center;
 	gap: var(--semantic-dimension-space-gap-x-small);
+}
+
+/* While dictating, the row's own Send stands in for the composer's, which would send without the words still spoken. */
+[data-composer-field]:has(
+		.row[data-dictation="recording"],
+		.row[data-dictation="transcribing"],
+		.row[data-dictation="starting"]
+	)
+	[data-composer-send] {
+	display: none;
 }
 
 .words {

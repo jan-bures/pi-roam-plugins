@@ -1,12 +1,14 @@
 # Dictation
 
 Speak into the composer. The words are transcribed on this Pi's own server and land at the caret of your draft; nothing
-is sent until you send it.
+is sent until you press Send.
 
 ## Dictate
 
 - Press the microphone beside Send, or `Ctrl+Shift+D` (`⇧⌘D` on a Mac). Press again to stop: the text appears in your
   draft. `Escape` or × discards. Change the keys in Pi's keyboard shortcuts ("Dictate", "Discard dictation").
+- To send at once, press Send (or `Enter` in the text) while recording: it stops, adds the words and sends the message. If
+  no speech was heard or something failed, nothing is sent and your draft stays. Stay in the conversation until it is sent.
 - You can go on typing meanwhile. It works on the start screen too, before a session exists.
 - A recording lasts at most 5 minutes; then it stops by itself and its text is added.
 - Leaving the conversation discards a recording, and one still being transcribed.
