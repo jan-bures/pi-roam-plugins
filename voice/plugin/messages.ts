@@ -15,6 +15,10 @@ export const messages = voicePlugin.messages({
 		working: "Working…",
 		inChat: (name: string) => `Call in ${name}`,
 		you: "You",
+		toolsTitle: "Voice calls",
+		toolsNote: "An agent on a call can end it when you ask it to.",
+		toolsHidden: "Disabled here: agents here and below can't end calls.",
+		toolHangUp: "End the call",
 		close: "Close",
 
 		insecure: "Browsers allow the microphone only over HTTPS or on localhost. Open this Pi at its https:// address.",

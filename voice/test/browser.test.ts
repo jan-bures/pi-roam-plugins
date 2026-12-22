@@ -6,7 +6,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, it } from "node:test";
 import { fileURLToPath } from "node:url";
-import { BACKGROUND_CONTEXT as context, type WorkspaceId } from "@earendil-works/pi-roam/v1";
+import {
+	type Ctx,
+	BACKGROUND_CONTEXT as context,
+	type PiRoamPrincipal,
+	type SessionId,
+	type WorkspaceId,
+} from "@earendil-works/pi-roam/v1";
 import { Project } from "@earendil-works/pi-roam/v1/coding";
 import { makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
@@ -22,7 +28,7 @@ import {
 	TEST_MODEL_PROVIDER,
 	testModelProvider,
 } from "@earendil-works/pi-roam/v1/testing";
-import { Calls } from "../plugin/contract.ts";
+import { Calls, HangUp } from "../plugin/contract.ts";
 
 const ROOT = fileURLToPath(new URL("../plugin/", import.meta.url));
 const folder = await mkdtemp(join(tmpdir(), "voice-page-"));
@@ -119,6 +125,10 @@ for (const [name, viewport, colorScheme] of [
 			const content = [{ type: "input_text", text: words }];
 			const item = { id: "item_1", type: "delegation", target: "client", user_bidi_turn_id: "b", content };
 			await b.evaluate(`service(${JSON.stringify({ type: "delegation.created", item })})`);
+			// The same words again under another id, as the service at times does.
+			await b.evaluate(
+				`service(${JSON.stringify({ type: "delegation.created", item: { ...item, id: "item_2" } })})`,
+			);
 			await turn("b", "user", words);
 			await b.wait(`document.querySelector("[data-transcript], main")?.innerText.includes("Hi! What shall we do?")`);
 			await b.wait(`sent.some((one) => one.type === "delegation.context.append" && one.channel === "speakable")`);
@@ -138,7 +148,7 @@ for (const [name, viewport, colorScheme] of [
 
 			// It goes on elsewhere, and ends where it is ended.
 			if (name === "desktop") await b.click("[data-voice-hang-up]");
-			else await turn("d", "user", "Okay, bye.");
+			else await turn("d", "assistant", "Bye, Jan. Talk to you later!");
 			await b.wait(`document.querySelector("[data-voice-bar]") === null`);
 			await b.wait(`window.hungUp === true && media.stopped === 1`);
 			assert.equal(await b.evaluate(`sent.at(-1).type`), "session.close");
@@ -148,6 +158,19 @@ for (const [name, viewport, colorScheme] of [
 			await b.wait(`window.answered.includes("Count our tests")`);
 			await b.evaluate(`channel.dispatchEvent(new Event("close"))`);
 			await b.wait(`document.querySelector('[data-voice-ending="ended"]') !== null`);
+
+			// The agent ends a call: only the session's own may ask.
+			await b.click("[data-voice-call]");
+			await b.evaluate(`service({ type: "session.started", session: {} })`);
+			await b.wait(`document.querySelector('[data-voice-bar="on"]') !== null`);
+			const ask = (ctx: Ctx<PiRoamPrincipal>) =>
+				ctx
+					.get(HangUp, { session: session as string as SessionId })
+					.then((one) => one.ask({ afterAnswer: false }, ctx));
+			await assert.rejects(async () => (await t.client(page.as, context)).root(ask, context));
+			await new Promise((resolve) => setTimeout(resolve, 500));
+			await t.host.root(ask, context, { principal: { kind: "worker", session: session as string as SessionId } });
+			await b.wait(`document.querySelector("[data-voice-bar]") === null`);
 			assert.deepEqual(b.errors, []);
 		} finally {
 			await page.close(context);

@@ -17,11 +17,13 @@ import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } fro
 import styles from "./call.module.css";
 import { type CallState, calls, type Request } from "./call.ts";
 import { CallEndIcon, MicIcon, MicOffIcon } from "./call-icons.tsx";
+import { HangUp } from "./contract.ts";
 import { messages } from "./messages.ts";
 import { asMessage, cut, forSpeech, newestOf, newsAfter, worksIn } from "./words.ts";
 
 const VIEW = ["view"] as const;
 const INFO = ["info"] as const;
+const WISH = ["wish"] as const;
 /** What the voice gets of one answer: it says the gist, the chat has the rest. */
 const ANSWER_MAX = 3000;
 const PROGRESS_MAX = 450;
@@ -143,6 +145,18 @@ function useAgent({ session, conversation, connected, requests }: CallState): bo
 	useEffect(() => {
 		if (view !== null) read(view);
 	}, [view, connected]);
+
+	// The agent ends the call: at once, or when it is done, so that its last answer is told.
+	const hangUp = useHeld(HangUp, { session }, WISH);
+	const wish = hangUp.kind === "ready" ? hangUp.held.data.wish : undefined;
+	const before = useRef<number | undefined>(undefined);
+	useEffect(() => {
+		if (wish === undefined) return;
+		before.current ??= wish.asked;
+		if (wish.asked === before.current || (wish.afterAnswer && works)) return;
+		before.current = wish.asked;
+		calls.leave(wish.afterAnswer);
+	}, [wish, works]);
 
 	const hand = useEffectEvent(async (request: Request) => {
 		if (send === undefined || sent.current.has(request.id)) return;

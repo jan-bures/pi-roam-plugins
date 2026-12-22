@@ -4,7 +4,8 @@
 import type { SessionId } from "@earendil-works/pi-roam/v1";
 import type { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
 import type { Refusal, Said } from "./contract.ts";
-import { farewell, pieces, type Turn } from "./words.ts";
+import { ONLY_ENDING, THEN_END } from "./prompt.ts";
+import { closes, pieces, type Turn } from "./words.ts";
 
 /** Why there is no call, or no longer: `messages` has a sentence for each. */
 export type Ending =
@@ -43,8 +44,10 @@ export type Shown = { readonly call: CallState | undefined; readonly ending: End
 type Dial = (offer: string, before: readonly Said[]) => Promise<{ readonly answer: string; readonly refused: string }>;
 
 const QUIET_MS = 5 * 60_000;
-/** From a goodbye to the hang-up: the voice says its own. */
-const GOODBYE_MS = 3_500;
+/** From the voice's last words to the hang-up: what is said is heard a moment later. */
+const GOODBYE_MS = 1_500;
+/** How long the voice has for the agent's last answer, when the agent ends the call. */
+const AGENT_MS = 20_000;
 const GATHER_MS = 2_000;
 /** How long a connection may be broken before the call counts as lost: a phone changes networks. */
 const BROKEN_MS = 12_000;
@@ -84,6 +87,16 @@ export class Calls {
 
 	hangUp(): void {
 		if (this.#line !== undefined) this.#end(this.#line, undefined);
+	}
+
+	/** The agent ends the call: at once, or once the voice told its last answer (`told`), at the latest after a while. */
+	leave(told: boolean): void {
+		if (!told) {
+			this.hangUp();
+			return;
+		}
+		this.#line?.tell(THEN_END, { speak: true });
+		this.#line?.leave(AGENT_MS);
 	}
 
 	mute(muted: boolean): void {
@@ -149,6 +162,8 @@ class Line {
 	#first = true;
 	/** The turns whose words went to the agent as a request. */
 	readonly #passed = new Set<string>();
+	/** What each turn asked. */
+	readonly #asked = new Map<string, string>();
 
 	constructor(told: Told) {
 		this.#told = told;
@@ -217,6 +232,14 @@ class Line {
 			});
 	}
 
+	/** Hangs up in `after`, unless the person talks on. */
+	leave(after = GOODBYE_MS): void {
+		clearTimeout(this.#leaving);
+		this.#leaving = setTimeout(() => {
+			if (!this.#closed) this.#told.ended(undefined);
+		}, after);
+	}
+
 	close(): void {
 		if (this.#closed) return;
 		this.#closed = true;
@@ -233,13 +256,6 @@ class Line {
 
 	#fail(why: Ending): void {
 		if (!this.#closed) this.#told.ended(why);
-	}
-
-	#leave(): void {
-		clearTimeout(this.#leaving);
-		this.#leaving = setTimeout(() => {
-			if (!this.#closed) this.#told.ended(undefined);
-		}, GOODBYE_MS);
 	}
 
 	#send(event: object): void {
@@ -287,7 +303,7 @@ class Line {
 				const { id, role, transcript } = event.turn ?? {};
 				const text = transcript?.trim() ?? "";
 				if (text === "" || (role !== "user" && role !== "assistant")) return;
-				if (role === "user" && farewell(text) !== undefined) this.#leave();
+				if (role === "assistant" && closes(text)) this.leave();
 				if (id === undefined || !this.#passed.delete(id)) this.#since.push({ role, text });
 				this.#since = this.#since.slice(-12);
 				if (id === this.#turn) this.#say(role, () => text);
@@ -310,11 +326,14 @@ class Line {
 		const { id } = item;
 		const text = (item.content ?? []).map((part) => part.text ?? "").join("");
 		if (text.trim() === "") return;
-		const leaving = farewell(text);
-		if (leaving !== undefined) this.#leave();
-		// The agent can't hang up, and has nothing to do.
-		if (leaving === "only") return;
-		if (item.user_bidi_turn_id !== undefined) this.#passed.add(item.user_bidi_turn_id);
+		const turn = item.user_bidi_turn_id;
+		if (turn !== undefined) {
+			// The service at times hands over the same words again, under a new id.
+			if (this.#asked.get(turn) === text.trim()) return;
+			this.#asked.set(turn, text.trim());
+			this.#passed.add(turn);
+		}
+		this.tell(ONLY_ENDING, { speak: false, about: id });
 		// Its own turn may have ended before.
 		const since = this.#since.filter((turn) => turn.role !== "user" || turn.text !== text.trim());
 		const request: Request = { id, text: text.trim(), since, first: this.#first };

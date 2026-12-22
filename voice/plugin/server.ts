@@ -2,17 +2,26 @@
 // `authorize`, as any model request's does, and never reaches the page. No sound passes here.
 
 import {
+	allow,
+	bool,
 	type Ctx,
+	constant,
 	defineFacet,
+	deny,
+	method,
+	obj,
 	PI_WORKSPACE,
 	type PiRoamPrincipal,
 	PluginError,
 	reportError,
 	SelectionList,
+	SessionId,
 } from "@earendil-works/pi-roam/v1";
+import { switchesValue } from "@earendil-works/pi-roam/v1/harness";
 import { builtInKindOf, ModelProvider, type ProviderId } from "@earendil-works/pi-roam/v1/providers";
 import { admitOwner, ServerRuntime, serveSelections, thingAs } from "@earendil-works/pi-roam/v1/server";
-import { Calls, type Refusal } from "./contract.ts";
+import { serveToolSwitches } from "@earendil-works/pi-roam/v1/server/harness";
+import { Calls, HangUp, type Refusal, VOICE_SWITCHES, VoiceToolsKind, Wish } from "./contract.ts";
 import { dial } from "./dial.ts";
 import { voicePlugin } from "./plugin.ts";
 
@@ -22,7 +31,49 @@ const Plans = voicePlugin.selection("plans", {
 	sort: [],
 });
 
+const Switches = voicePlugin.thingValue(VoiceToolsKind, "switches", switchesValue(VOICE_SWITCHES));
+
+/** One count per session for everyone who follows or raises it. */
+const Asked = voicePlugin.local("asked", {
+	version: 1,
+	params: { session: SessionId },
+	members: { wish: Wish, ask: method(obj({ afterAnswer: bool() })) },
+});
+
 export default defineFacet((host) => {
+	serveToolSwitches(host, VoiceToolsKind, VOICE_SWITCHES, Switches);
+	host.serve(Asked, (_params, self) => {
+		const wish = self.writable({ asked: 0, afterAnswer: false });
+		return {
+			wish: self.derive([wish], ([now]) => now),
+			ask: async ({ afterAnswer }) => {
+				wish.set({ asked: wish.value.asked + 1, afterAnswer });
+				return null;
+			},
+		};
+	});
+	host.serve(
+		HangUp,
+		({ session }, principal, _admitted, self) => {
+			const shared = self.get(Asked, { session });
+			return {
+				wish: shared.wish,
+				ask: async (args, ctx) => {
+					// A page follows; only the session's own agents ask.
+					if (principal.kind !== "worker") throw new Error("voice: a session's worker only");
+					return shared.ask(args, ctx);
+				},
+			};
+		},
+		{
+			admit: ({ session }, principal) =>
+				constant(
+					principal.kind === "person" || (principal.kind === "worker" && principal.session === session)
+						? allow({})
+						: deny("voice: a person's page, or the session's own agents"),
+				),
+		},
+	);
 	serveSelections(host, [Plans]);
 	host.serve(
 		Calls,
