@@ -96,6 +96,9 @@ for (const [name, viewport] of [
 				await press("Add source");
 				const url = 'input[placeholder="https://example.com/mcp"]';
 				await b.wait(`document.querySelector('${url}')!==null`);
+				assert.equal(await b.evaluate(`!!document.querySelector('[data-mcp-events] ${url}')`), true);
+				await press("Cancel");
+				await press("Add source");
 				await b.type(url, "https://example.com/mcp");
 				await shot("make");
 				await press("Make");

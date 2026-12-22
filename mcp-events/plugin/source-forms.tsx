@@ -2,7 +2,6 @@ import { Button, Stack, Text } from "@earendil-works/elanor-react";
 import { PI_WORKSPACE, type Static, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import {
 	AddIcon,
-	AddThing,
 	ConfirmPopover,
 	ErrorLine,
 	InputRow,
@@ -134,23 +133,62 @@ function Sources({ pi }: { pi: WorkspaceId }) {
 				</RowList>
 			) : null}
 			{sources.kind === "failed" ? <ErrorLine text={sources.error} /> : null}
+			{adding ? (
+				<NewSource pi={pi} close={() => setAdding(false)} />
+			) : (
+				<div>
+					<Button hierarchy="secondary" iconStart={<AddIcon />} onClick={() => setAdding(true)}>
+						{t("add")}
+					</Button>
+				</div>
+			)}
+		</>
+	);
+}
+
+// The generic new-thing picker can omit a newly installed kind from its offers.
+// Submit the known kind with the person's Global Make grant, just as the picker does.
+function NewSource({ pi, close }: { pi: WorkspaceId; close: () => void }) {
+	const { t } = useMessages(messages);
+	const links = useLinks();
+	const workspace = useWorkspace(pi, ["info"]);
+	const make = workspace.kind === "ready" ? workspace.held.can.make : undefined;
+	const action = useAction(make);
+	const [raw, setRaw] = useState("");
+	const url = validatedUrl(raw.trim());
+	const submit = async () => {
+		if (!make || !url || action.pending) return;
+		const result = await action.run((ctx) =>
+			make.makeThing({ kind: EventSourceKind.name, name: new URL(url).host, input: { url } }, ctx),
+		);
+		if (result.kind === "done") {
+			close();
+			links.open({ kind: "thing", workspace: pi, thing: result.value.thing }, { kind: "settings" });
+		}
+	};
+	return (
+		<Stack gap="small" align="stretch">
+			<RowList>
+				<InputRow label={t("sourceUrl")} value={raw} onChange={setRaw} placeholder={t("sourcePlaceholder")} />
+			</RowList>
+			<RowNote>{raw.trim() && !url ? t("sourceMissing") : t("sourceNote")}</RowNote>
+			<ErrorLine
+				text={
+					workspace.kind === "failed"
+						? workspace.error
+						: workspace.kind === "ready" && !make
+							? t("cannotMake")
+							: action.error
+				}
+			/>
 			<div>
-				<Button hierarchy="secondary" iconStart={<AddIcon />} onClick={() => setAdding(true)}>
-					{t("add")}
+				<Button disabled={!make || !url || action.pending} onClick={() => void submit()}>
+					{t("make")}
+				</Button>{" "}
+				<Button hierarchy="secondary" disabled={action.pending} onClick={close}>
+					{t("cancel")}
 				</Button>
 			</div>
-			{adding ? (
-				<AddThing
-					workspace={pi}
-					start={{ kind: EventSourceKind.name }}
-					onClose={() => setAdding(false)}
-					onAdded={(made) => {
-						setAdding(false);
-						if (made.kind === "thing")
-							links.open({ kind: "thing", workspace: pi, thing: made.thing }, { kind: "settings" });
-					}}
-				/>
-			) : null}
-		</>
+		</Stack>
 	);
 }
