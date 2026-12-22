@@ -4,7 +4,7 @@
 import type { SessionId } from "@earendil-works/pi-roam/v1";
 import type { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
 import type { Refusal, Said } from "./contract.ts";
-import { pieces, type Turn } from "./words.ts";
+import { farewell, pieces, type Turn } from "./words.ts";
 
 /** Why there is no call, or no longer: `messages` has a sentence for each. */
 export type Ending =
@@ -43,6 +43,8 @@ export type Shown = { readonly call: CallState | undefined; readonly ending: End
 type Dial = (offer: string, before: readonly Said[]) => Promise<{ readonly answer: string; readonly refused: string }>;
 
 const QUIET_MS = 5 * 60_000;
+/** From a goodbye to the hang-up: the voice says its own. */
+const GOODBYE_MS = 3_500;
 const GATHER_MS = 2_000;
 /** How long a connection may be broken before the call counts as lost: a phone changes networks. */
 const BROKEN_MS = 12_000;
@@ -126,7 +128,8 @@ export const calls = new Calls();
 
 type Told = {
 	readonly change: (change: (now: CallState) => Partial<CallState>) => void;
-	readonly ended: (why: Ending) => void;
+	/** `undefined`: as the person wanted. */
+	readonly ended: (why: Ending | undefined) => void;
 };
 
 /** One call's connection. */
@@ -140,6 +143,7 @@ class Line {
 	#heard = Date.now();
 	#clock: ReturnType<typeof setInterval> | undefined;
 	#broken: ReturnType<typeof setTimeout> | undefined;
+	#leaving: ReturnType<typeof setTimeout> | undefined;
 	#turn: string | undefined;
 	#since: Turn[] = [];
 	#first = true;
@@ -218,6 +222,7 @@ class Line {
 		this.#closed = true;
 		clearInterval(this.#clock);
 		clearTimeout(this.#broken);
+		clearTimeout(this.#leaving);
 		this.#send({ type: "session.close" });
 		if (this.#microphone !== undefined) stop(this.#microphone);
 		this.#audio.srcObject = null;
@@ -228,6 +233,13 @@ class Line {
 
 	#fail(why: Ending): void {
 		if (!this.#closed) this.#told.ended(why);
+	}
+
+	#leave(): void {
+		clearTimeout(this.#leaving);
+		this.#leaving = setTimeout(() => {
+			if (!this.#closed) this.#told.ended(undefined);
+		}, GOODBYE_MS);
 	}
 
 	#send(event: object): void {
@@ -255,6 +267,8 @@ class Line {
 				return;
 			}
 			case "turn.created":
+				// Whoever talks on stays.
+				if (event.turn?.role === "user") clearTimeout(this.#leaving);
 				this.#turn = event.turn?.id;
 				this.#say(event.turn?.role, () => event.turn?.transcript ?? "");
 				return;
@@ -273,6 +287,7 @@ class Line {
 				const { id, role, transcript } = event.turn ?? {};
 				const text = transcript?.trim() ?? "";
 				if (text === "" || (role !== "user" && role !== "assistant")) return;
+				if (role === "user" && farewell(text) !== undefined) this.#leave();
 				if (id === undefined || !this.#passed.delete(id)) this.#since.push({ role, text });
 				this.#since = this.#since.slice(-12);
 				if (id === this.#turn) this.#say(role, () => text);
@@ -295,6 +310,10 @@ class Line {
 		const { id } = item;
 		const text = (item.content ?? []).map((part) => part.text ?? "").join("");
 		if (text.trim() === "") return;
+		const leaving = farewell(text);
+		if (leaving !== undefined) this.#leave();
+		// The agent can't hang up, and has nothing to do.
+		if (leaving === "only") return;
 		if (item.user_bidi_turn_id !== undefined) this.#passed.add(item.user_bidi_turn_id);
 		// Its own turn may have ended before.
 		const since = this.#since.filter((turn) => turn.role !== "user" || turn.text !== text.trim());

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { it } from "node:test";
 import type { ConversationView } from "@earendil-works/pi-roam/v1/web";
 import { accountOf, sessionOf } from "../plugin/dial.ts";
-import { asMessage, cut, forSpeech, newsAfter, pieces, saidBefore, worksIn } from "../plugin/words.ts";
+import { asMessage, cut, farewell, forSpeech, newsAfter, pieces, saidBefore, worksIn } from "../plugin/words.ts";
 
 const text = (words: string) => ({ type: "text", text: words });
 const entry = (id: number, kind: string, message: object) => ({ id, conversationId: 1, kind, model: [message] });
@@ -63,6 +63,32 @@ it("writes a spoken request with what it refers to", () => {
 	const since = [{ role: "assistant", text: "Shall I delete it?" }] as const;
 	assert.match(asMessage("Yes", since, false), /^Yes\n\nSaid on the call before that:\n> Voice: Shall I delete it\?$/);
 	assert.match(asMessage("Hi", [], true), /^Hi\n\n\(By voice/);
+});
+
+it("knows a goodbye from words about one", () => {
+	for (const text of [
+		"Can you hang up",
+		"Bye!",
+		"Okay, thanks, bye.",
+		"Please end the call now.",
+		"Hang up the phone.",
+	])
+		assert.equal(farewell(text), "only", text);
+	for (const text of [
+		"Otherwise, I think this was a good test call and we can end it for now .. Bye",
+		"Commit that and push it. Bye.",
+	])
+		assert.equal(farewell(text), "also", text);
+	for (const text of [
+		"Add a hang up button",
+		"How do I say goodbye?",
+		"Don't hang up",
+		"Count the tests",
+		"When I say bye, hang up",
+	])
+		assert.notEqual(farewell(text), "only", text);
+	assert.equal(farewell("Don't hang up"), undefined);
+	assert.equal(farewell("Add a hang up button"), undefined);
 });
 
 it("asks for a call whose work comes to this page", () => {

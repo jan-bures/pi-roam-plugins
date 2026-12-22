@@ -7,7 +7,7 @@ gist of its answer.
 ## Call
 
 - Press the phone beside the microphone in a session's composer. The bar at the top shows the time and the words being
-  said; mute or hang up there. The call goes on while you look at other pages of this Pi, and ends when you close or
+  said; mute or hang up there, or say "hang up" or "bye". The call goes on while you look at other pages of this Pi, and ends when you close or
   reload the page.
 - What you ask for appears in the chat as your message, with what was said just before it. Small talk that led to no
   request is not kept.

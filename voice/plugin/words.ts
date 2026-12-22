@@ -102,6 +102,34 @@ export function pieces(text: string, max = 500): string[] {
 	return all;
 }
 
+/**
+ * Whether `text` ends the call: `"only"` when it says nothing else, `"also"` when it may hold a request too ("Commit
+ * that. Bye."), so the agent still gets it.
+ */
+export function farewell(text: string): "only" | "also" | undefined {
+	const words = text
+		.toLowerCase()
+		.replace(/[^\p{L}\p{N}\s]/gu, " ")
+		.replace(/\s+/g, " ")
+		.trim();
+	const asks =
+		/^(?:(?:ok|okay|great|thanks|thank you|alright|all right|and|so|now|please|can|could|you|just) )*(?:hang up|end (?:the|this) call)(?: (?:now|please|then|the call|the phone|for me|thanks|thank you|bye|goodbye))*$/;
+	if (asks.test(words)) return "only";
+	if (!/\b(?:bye|goodbye|good bye|hang up|end the call|end this call)$/.test(words)) return undefined;
+	// "How do I say goodbye" is no goodbye.
+	if (
+		/\b(?:say|said|says|saying|don t|do not|not|to|when|if) (?:bye|goodbye|good bye|hang up|end the call|end this call)$/.test(
+			words,
+		)
+	)
+		return undefined;
+	return /^(?:(?:ok|okay|great|thanks|thank you|alright|all right|that s all|for now|bye|goodbye|good bye|pi|then) ?)+$/.test(
+		words,
+	)
+		? "only"
+		: "also";
+}
+
 /** A turn of the call. */
 export type Turn = { readonly role: "user" | "assistant"; readonly text: string };
 

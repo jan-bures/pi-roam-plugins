@@ -137,7 +137,8 @@ for (const [name, viewport, colorScheme] of [
 			await b.wait(`media.track.enabled === false`);
 
 			// It goes on elsewhere, and ends where it is ended.
-			await b.click("[data-voice-hang-up]");
+			if (name === "desktop") await b.click("[data-voice-hang-up]");
+			else await turn("d", "user", "Okay, bye.");
 			await b.wait(`document.querySelector("[data-voice-bar]") === null`);
 			await b.wait(`window.hungUp === true && media.stopped === 1`);
 			assert.equal(await b.evaluate(`sent.at(-1).type`), "session.close");
