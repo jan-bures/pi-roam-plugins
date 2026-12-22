@@ -4,6 +4,7 @@
 import type { SessionId } from "@earendil-works/pi-roam/v1";
 import type { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
 import type { Refusal, Said } from "./contract.ts";
+import { Hearing } from "./hearing.ts";
 import { ONLY_ENDING, THEN_END } from "./prompt.ts";
 import { closes, pieces, type Turn } from "./words.ts";
 
@@ -158,12 +159,12 @@ class Line {
 	#broken: ReturnType<typeof setTimeout> | undefined;
 	#leaving: ReturnType<typeof setTimeout> | undefined;
 	#turn: string | undefined;
-	#since: Turn[] = [];
 	#first = true;
-	/** The turns whose words went to the agent as a request. */
-	readonly #passed = new Set<string>();
-	/** What each turn asked. */
-	readonly #asked = new Map<string, string>();
+	readonly #hearing = new Hearing((passed) => {
+		const request: Request = { ...passed, first: this.#first };
+		this.#first = false;
+		this.#told.change(({ requests }) => ({ requests: [...requests, request] }));
+	});
 
 	constructor(told: Told) {
 		this.#told = told;
@@ -246,6 +247,7 @@ class Line {
 		clearInterval(this.#clock);
 		clearTimeout(this.#broken);
 		clearTimeout(this.#leaving);
+		this.#hearing.close();
 		this.#send({ type: "session.close" });
 		if (this.#microphone !== undefined) stop(this.#microphone);
 		this.#audio.srcObject = null;
@@ -286,6 +288,7 @@ class Line {
 				// Whoever talks on stays.
 				if (event.turn?.role === "user") clearTimeout(this.#leaving);
 				this.#turn = event.turn?.id;
+				if (event.turn?.id !== undefined) this.#hearing.heard(event.turn.id, event.turn.transcript ?? "");
 				this.#say(event.turn?.role, () => event.turn?.transcript ?? "");
 				return;
 			case "input_transcript.added":
@@ -293,6 +296,7 @@ class Line {
 				this.stirred();
 				return;
 			case "turn.delta":
+				if (event.turn_id !== undefined) this.#hearing.heard(event.turn_id, event.delta ?? "");
 				// Both may speak at once: the bar shows who began last.
 				if (event.turn_id !== this.#turn) return;
 				this.#told.change(({ line }) =>
@@ -304,8 +308,7 @@ class Line {
 				const text = transcript?.trim() ?? "";
 				if (text === "" || (role !== "user" && role !== "assistant")) return;
 				if (role === "assistant" && closes(text)) this.leave();
-				if (id === undefined || !this.#passed.delete(id)) this.#since.push({ role, text });
-				this.#since = this.#since.slice(-12);
+				this.#hearing.ended(id, role, text);
 				if (id === this.#turn) this.#say(role, () => text);
 				return;
 			}
@@ -323,23 +326,10 @@ class Line {
 
 	#requested(item: ServiceEvent["item"]): void {
 		if (item?.id === undefined || item.target !== "client") return;
-		const { id } = item;
 		const text = (item.content ?? []).map((part) => part.text ?? "").join("");
 		if (text.trim() === "") return;
-		const turn = item.user_bidi_turn_id;
-		if (turn !== undefined) {
-			// The service at times hands over the same words again, under a new id.
-			if (this.#asked.get(turn) === text.trim()) return;
-			this.#asked.set(turn, text.trim());
-			this.#passed.add(turn);
-		}
-		this.tell(ONLY_ENDING, { speak: false, about: id });
-		// Its own turn may have ended before.
-		const since = this.#since.filter((turn) => turn.role !== "user" || turn.text !== text.trim());
-		const request: Request = { id, text: text.trim(), since, first: this.#first };
-		this.#since = [];
-		this.#first = false;
-		this.#told.change(({ requests }) => ({ requests: [...requests, request] }));
+		this.tell(ONLY_ENDING, { speak: false, about: item.id });
+		this.#hearing.asked(item.id, item.user_bidi_turn_id, text);
 	}
 }
 
