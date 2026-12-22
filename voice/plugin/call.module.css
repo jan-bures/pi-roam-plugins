@@ -1,0 +1,68 @@
+/* The call's bar floats at the page's top, over whatever is shown: a call goes on while the person looks elsewhere. */
+.bar {
+	position: fixed;
+	z-index: 10;
+	inset-block-start: calc(env(safe-area-inset-top, 0px) + 3.25rem);
+	inset-inline: 0;
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-small);
+	box-sizing: border-box;
+	inline-size: min(26rem, calc(100vw - 1.5rem));
+	margin-inline: auto;
+	padding: var(--semantic-dimension-space-padding-small) var(--semantic-dimension-space-padding-medium);
+	border: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-edge);
+	border-radius: var(--semantic-dimension-radius-medium);
+	background: var(--semantic-color-background-canvas);
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-primary);
+	box-shadow: 0 4px 16px rgb(0 0 0 / 0.16);
+}
+
+/* On a phone, below the bar with the tabs too. */
+@media (max-width: 48rem) {
+	.bar {
+		inset-block-start: calc(env(safe-area-inset-top, 0px) + 6rem);
+	}
+}
+
+.words {
+	flex: 1;
+	min-inline-size: 0;
+}
+
+.head {
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-small);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.name {
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.dot {
+	flex: none;
+	inline-size: 0.5rem;
+	block-size: 0.5rem;
+	border-radius: 50%;
+	background: var(--semantic-color-text-secondary);
+}
+
+.dot[data-state="live"] {
+	background: #2e9e5b;
+}
+
+.line {
+	display: -webkit-box;
+	overflow: hidden;
+	margin: 0;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+	overflow-wrap: anywhere;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+}

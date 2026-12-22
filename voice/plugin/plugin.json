@@ -1,0 +1,9 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "local.voice",
+	"version": "0.1.0",
+	"title": "Voice calls",
+	"description": "Talk with a session's agent in a live call: you can interrupt, keep talking while it works, and hear its answers. The voice is OpenAI's GPT-Live, through the ChatGPT plan signed in to this Pi.",
+	"icon": "forum",
+	"requires": ["pi.providers", "pi.sessions", "pi.transcript"]
+}

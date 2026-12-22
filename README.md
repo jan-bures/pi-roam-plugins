@@ -14,6 +14,7 @@ Plugins for [Pi Roam](https://pi.dev): alerts, a shared browser, side chats, sch
 | [`secrets`](secrets/plugin/README.md) | A private card for keys and passwords agents ask for |
 | [`side-chat`](side-chat/plugin/README.md) | `/btw`: a side question that leaves the main agent alone |
 | [`usage`](usage/plugin/README.md) | Plan limits, and what Pi used |
+| [`voice`](voice/plugin/README.md) | Live voice calls with a session's agent, through your ChatGPT plan |
 
 Each folder has `plugin/`, which Pi runs, and mostly `test/`. The plugins work without each other; `details` shows
 sections of `schedules`, `side-chat` and `usage` when they are installed.
