@@ -1,0 +1,9 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "local.mcp-events",
+	"version": "0.1.0",
+	"title": "MCP events",
+	"description": "Wake a session when a subscribed event arrives over MCP.",
+	"icon": "history",
+	"requires": ["pi.sessions", "pi.harness", "pi.secrets", "pi.mcp", "pi.auth"]
+}

@@ -10,6 +10,7 @@ Plugins for [Pi Roam](https://pi.dev): alerts, a shared browser, side chats, sch
 | [`details`](details/plugin/README.md) | A session's details in a card: place, Git, subagents, limits, context |
 | [`dictation`](dictation/plugin/README.md) | Speak into the composer, transcribed on Pi's own server |
 | [`mac-studio`](mac-studio/plugin/README.md) | The Mac Studio gateway's models |
+| [`mcp-events`](mcp-events/plugin/README.md) | Wake a session when a subscribed MCP event arrives |
 | [`schedules`](schedules/plugin/README.md) | Agents started at a time or by a webhook |
 | [`secrets`](secrets/plugin/README.md) | A private card for keys and passwords agents ask for |
 | [`side-chat`](side-chat/plugin/README.md) | `/btw`: a side question that leaves the main agent alone |
@@ -17,7 +18,7 @@ Plugins for [Pi Roam](https://pi.dev): alerts, a shared browser, side chats, sch
 | [`voice`](voice/plugin/README.md) | Live voice calls with a session's agent, through your ChatGPT plan |
 
 Each folder has `plugin/`, which Pi runs, and mostly `test/`. The plugins work without each other; `details` shows
-sections of `schedules`, `side-chat` and `usage` when they are installed.
+sections of `mcp-events`, `schedules`, `side-chat` and `usage` when they are installed.
 
 ## Install on a Pi
 

@@ -1,0 +1,66 @@
+.page,
+.item {
+	display: flex;
+	flex-direction: column;
+	min-inline-size: 0;
+	gap: var(--semantic-dimension-space-gap-medium);
+	overflow-wrap: anywhere;
+}
+.page {
+	max-inline-size: 40rem;
+}
+@media (width < 48rem) {
+	.page {
+		padding: var(--semantic-dimension-space-padding-large);
+	}
+}
+.list {
+	list-style: none;
+	padding: 0;
+	margin: 0;
+}
+.item {
+	align-items: flex-start;
+	border-block-start: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-secondary);
+	padding-block: var(--semantic-dimension-space-padding-medium);
+	gap: var(--semantic-dimension-space-gap-small);
+	font: var(--semantic-typography-ui-secondary);
+}
+.item details {
+	max-inline-size: 100%;
+}
+.item summary {
+	cursor: pointer;
+}
+.item pre,
+.item p {
+	white-space: pre-wrap;
+}
+.quiet {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+.problem {
+	color: var(--semantic-color-text-negative);
+}
+.detail {
+	inline-size: calc(100% + 2 * var(--details-row-inset, 0px));
+	margin-inline: calc(-1 * var(--details-row-inset, 0px));
+	padding-block: var(--semantic-dimension-space-padding-x-small);
+	padding-inline: var(--details-row-inset, 0px);
+	border: 0;
+	border-radius: var(--semantic-dimension-radius-small);
+	background: none;
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-secondary);
+	text-align: start;
+	cursor: pointer;
+}
+
+.detail:hover {
+	background: var(--semantic-color-background-fill-ghost-neutral-hover);
+}
+
+.detail:focus-visible {
+	outline: var(--semantic-dimension-border-width-focus-halo) solid var(--semantic-color-focus-halo);
+}
