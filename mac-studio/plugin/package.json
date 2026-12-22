@@ -8,8 +8,6 @@
 	"peerDependencies": {
 		"@earendil-works/pi-roam": "^1.10.0"
 	},
-	"devDependencies": {
-		"@earendil-works/pi-roam": "1.10.0"
-	},
-	"license": "MIT"
+	"license": "MIT",
+	"private": true
 }
