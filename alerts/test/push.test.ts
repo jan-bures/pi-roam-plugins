@@ -3,11 +3,12 @@ import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { describe, it } from "node:test";
 import { runInNewContext } from "node:vm";
+import { refreshWorker } from "../plugin/browser.ts";
 import { firstLine, LINE_MAX } from "../plugin/first-line.ts";
 import { isPublicAddress, publicEndpoint, publicLookup } from "../plugin/push/address.ts";
 import { encrypt, PAYLOAD_MAX, validKeys } from "../plugin/push/encrypt.ts";
 import { newVapidJwk, vapidHeader, vapidKey } from "../plugin/push/vapid.ts";
-import { OPEN_MESSAGE, WORKER_SOURCE } from "../plugin/service-worker.ts";
+import { OPEN_MESSAGE, WORKER_PATH, WORKER_SCOPE, WORKER_SOURCE } from "../plugin/service-worker.ts";
 import { checkVapid, decrypt } from "./push-service.ts";
 
 const bytes = (text: string) => Buffer.from(text, "base64url");
@@ -128,14 +129,31 @@ it("takes the first line of words", () => {
 });
 
 describe("the service worker", () => {
+	type Shown = { title: string; tag?: string; data?: { tag?: string }; close(): void };
+
+	it("checks for an update when the browser already has the worker", async (t) => {
+		const update = t.mock.fn(async () => {});
+		const register = t.mock.fn(async () => ({ update }));
+		t.mock.getter(globalThis, "navigator", () => ({ serviceWorker: { register } }) as unknown as Navigator);
+		await refreshWorker();
+		assert.deepEqual(register.mock.calls[0]?.arguments, [WORKER_PATH, { scope: WORKER_SCOPE }]);
+		assert.equal(update.mock.callCount(), 1);
+	});
+
 	/** The worker's script run in a scope of its own, with `pages` open. */
-	function started(pages: { answers: boolean; focused?: boolean }[]) {
+	function started(pages: { answers: boolean; focused?: boolean }[], visible = new Set<Shown>()) {
 		const did: string[] = [];
 		const heard = new Map<string, (event: object) => void>();
 		const scope = {
 			addEventListener: (name: string, run: (event: object) => void) => heard.set(name, run),
 			registration: {
-				showNotification: async (title: string, options: object) => did.push(JSON.stringify({ title, ...options })),
+				getNotifications: async () => [...visible],
+				showNotification: async (title: string, options: Omit<Shown, "close" | "title">) => {
+					if (title === "Fail") throw new Error("not shown");
+					did.push(JSON.stringify({ title, ...options }));
+					const one = { title, ...options, close: () => void visible.delete(one) };
+					visible.add(one);
+				},
 			},
 			clients: {
 				matchAll: async () =>
@@ -165,9 +183,25 @@ describe("the service worker", () => {
 	it("shows what came, also when it can't be read", async () => {
 		const payload = { title: "Fix login", body: "Finished", path: "/at/w/s", tag: "s" };
 		const [shown] = await started([])("push", { data: { json: () => payload } });
-		const { title, body, tag, data } = JSON.parse(shown!);
-		assert.deepEqual({ title, body, tag, path: data.path }, payload);
+		const { title, body, tag, renotify, data } = JSON.parse(shown!);
+		assert.deepEqual({ title, body, tag: data.tag, path: data.path }, payload);
+		assert.ok(!tag && !renotify, "the browser assigns a fresh notification id");
 		assert.equal((await started([])("push", { data: null })).length, 1);
+	});
+	it("shows each push but keeps only the latest successful alert of each tag", async () => {
+		const visible = new Set<Shown>();
+		const old = { title: "Old", tag: "s", close: () => void visible.delete(old) };
+		visible.add(old); // From the previous worker.
+		const send = started([], visible);
+		const push = (tag: string, title: string) => send("push", { data: { json: () => ({ tag, title }) } });
+		await push("test", "Test");
+		await assert.rejects(push("s", "Fail"), /not shown/);
+		assert.ok(visible.has(old));
+		await Promise.all([push("s", "First"), push("s", "Second")]);
+		const shown = await push("test", "Again");
+		assert.equal(shown.length, 4);
+		const titles = [...visible].map((one) => one.title);
+		assert.deepEqual(titles, ["Second", "Again"]);
 	});
 	it("opens the session in a page that answers, the focused one first, else in a new one", async () => {
 		assert.deepEqual(

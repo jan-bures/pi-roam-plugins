@@ -24,16 +24,28 @@ export type Payload = {
 export const WORKER_SOURCE = `
 self.addEventListener("install", () => self.skipWaiting());
 
+// Chrome on macOS can silently update a tagged notification even with renotify. Let the browser assign a fresh id,
+// and close earlier alerts of this tag only once the new one is shown.
+const show = async (alert) => {
+	const tag = alert.tag || "pi";
+	let earlier = [];
+	try { earlier = await self.registration.getNotifications(); }
+	catch { console.warn("Alerts: could not list earlier notifications"); }
+	await self.registration.showNotification(alert.title || "Pi", {
+		body: alert.body || "",
+		icon: "/icons/icon-192.png",
+		data: { path: alert.path, tag },
+	});
+	for (const one of earlier) if ((one.data?.tag || one.tag) === tag) one.close();
+};
+
+// Two pushes arriving together must not both see the same set of earlier alerts.
+let showing = Promise.resolve();
 self.addEventListener("push", (event) => {
 	let alert = {};
 	try { alert = event.data.json(); } catch {}
-	event.waitUntil(self.registration.showNotification(alert.title || "Pi", {
-		body: alert.body || "",
-		tag: alert.tag || "pi",
-		renotify: true,
-		icon: "/icons/icon-192.png",
-		data: { path: alert.path },
-	}));
+	showing = showing.catch(() => {}).then(() => show(alert));
+	event.waitUntil(showing);
 });
 
 const go = (client, path) => new Promise((resolve) => {
