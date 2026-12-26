@@ -32,9 +32,10 @@ export async function markOf({ endpoint }: PushSubscription): Promise<string> {
 	return base64url(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(endpoint)));
 }
 
-/** Fetches the worker again, so a change of the plugin reaches it. */
+/** Registering the same URL and scope can return the active worker without checking for a new script. */
 export async function refreshWorker(): Promise<void> {
-	await navigator.serviceWorker.register(WORKER_PATH, { scope: WORKER_SCOPE });
+	const registration = await navigator.serviceWorker.register(WORKER_PATH, { scope: WORKER_SCOPE });
+	await registration.update();
 }
 
 /** Signs this browser up with the server's `key`; permission is granted already. */

@@ -44,8 +44,7 @@ function useSeen(): void {
 		void (async () => {
 			const own = await subscription();
 			if (own === undefined) return;
-			await refreshWorker();
-			await seen({ endpoint: own.endpoint }, BACKGROUND_CONTEXT);
+			await Promise.all([refreshWorker(), seen({ endpoint: own.endpoint }, BACKGROUND_CONTEXT)]);
 			// Offline, or signed out meanwhile: the next page start tells it.
 		})().catch(() => {});
 	}, [seen]);

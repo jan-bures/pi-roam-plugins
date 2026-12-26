@@ -3,11 +3,12 @@ import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { describe, it } from "node:test";
 import { runInNewContext } from "node:vm";
+import { refreshWorker } from "../plugin/browser.ts";
 import { firstLine, LINE_MAX } from "../plugin/first-line.ts";
 import { isPublicAddress, publicEndpoint, publicLookup } from "../plugin/push/address.ts";
 import { encrypt, PAYLOAD_MAX, validKeys } from "../plugin/push/encrypt.ts";
 import { newVapidJwk, vapidHeader, vapidKey } from "../plugin/push/vapid.ts";
-import { OPEN_MESSAGE, WORKER_SOURCE } from "../plugin/service-worker.ts";
+import { OPEN_MESSAGE, WORKER_PATH, WORKER_SCOPE, WORKER_SOURCE } from "../plugin/service-worker.ts";
 import { checkVapid, decrypt } from "./push-service.ts";
 
 const bytes = (text: string) => Buffer.from(text, "base64url");
@@ -129,6 +130,15 @@ it("takes the first line of words", () => {
 
 describe("the service worker", () => {
 	type Shown = { title: string; tag?: string; data?: { tag?: string }; close(): void };
+
+	it("checks for an update when the browser already has the worker", async (t) => {
+		const update = t.mock.fn(async () => {});
+		const register = t.mock.fn(async () => ({ update }));
+		t.mock.getter(globalThis, "navigator", () => ({ serviceWorker: { register } }) as unknown as Navigator);
+		await refreshWorker();
+		assert.deepEqual(register.mock.calls[0]?.arguments, [WORKER_PATH, { scope: WORKER_SCOPE }]);
+		assert.equal(update.mock.callCount(), 1);
+	});
 
 	/** The worker's script run in a scope of its own, with `pages` open. */
 	function started(pages: { answers: boolean; focused?: boolean }[], visible = new Set<Shown>()) {
