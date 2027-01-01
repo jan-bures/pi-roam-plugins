@@ -8,6 +8,12 @@ export const WORKER_SCOPE = `${alertsPlugin.route("push")}/`;
 
 export const WORKER_PATH = `${WORKER_SCOPE}worker.js`;
 
+/**
+ * What Pi's app on an Android home screen has in front of every address. The app shows only what comes to a worker under
+ * it, and a tap opens the app only there; anything else is Chrome's.
+ */
+export const APP = "/pwa";
+
 /** What the worker asks an open page: to go to `path`. The page answers on the port once it does. */
 export const OPEN_MESSAGE = alertsPlugin.id("open");
 
@@ -48,7 +54,8 @@ const open = async (path) => {
 	windows.sort((a, b) => Number(b.focused) - Number(a.focused));
 	// A tap allows one focus or one new window, so a page says it is there before it is focused.
 	for (const client of windows) if (await go(client, path)) return client.focus();
-	return self.clients.openWindow(path);
+	const front = self.registration.scope.endsWith(${JSON.stringify(APP + WORKER_SCOPE)}) ? ${JSON.stringify(APP)} : "";
+	return self.clients.openWindow(front + path);
 };
 
 self.addEventListener("notificationclick", (event) => {

@@ -2,7 +2,7 @@
 // but `subscribe`, which only a press calls.
 
 import type { NewDevice } from "./contract.ts";
-import { WORKER_PATH, WORKER_SCOPE } from "./service-worker.ts";
+import { APP, WORKER_PATH, WORKER_SCOPE } from "./service-worker.ts";
 
 /** Whether this browser can get alerts, and why not. */
 export type Support = "yes" | "insecure" | "blocked" | "iphone" | "unsupported";
@@ -20,11 +20,41 @@ function isMac(): boolean {
 	return /Macintosh/.test(navigator.userAgent);
 }
 
+/** The alerts' worker for `scope`. Where there is none, the browser answers with Pi's own. */
+async function workerFor(scope: string): Promise<ServiceWorkerRegistration | undefined> {
+	const found = await navigator.serviceWorker.getRegistration(scope);
+	return found !== undefined && new URL(found.scope).pathname === scope ? found : undefined;
+}
+
+/** What the worker's addresses begin with: `APP` in Pi's app on Android, and in a tab once the app has its worker. */
+async function front(): Promise<string> {
+	const inApp = window.location.pathname.startsWith(`${APP}/`);
+	return inApp || (await workerFor(APP + WORKER_SCOPE)) !== undefined ? APP : "";
+}
+
+async function register(): Promise<ServiceWorkerRegistration> {
+	const at = await front();
+	return navigator.serviceWorker.register(at + WORKER_PATH, { scope: at + WORKER_SCOPE });
+}
+
 /** This browser's subscription; `undefined`: none, or no permission any more. */
 export async function subscription(): Promise<PushSubscription | undefined> {
 	if (support() !== "yes" || Notification.permission !== "granted") return undefined;
-	const registration = await navigator.serviceWorker.getRegistration(WORKER_SCOPE);
+	const registration = await workerFor((await front()) + WORKER_SCOPE);
 	return (await registration?.pushManager.getSubscription()) ?? undefined;
+}
+
+/** In Pi's app on Android: the subscription from before the app had a worker of its own. */
+export async function oldSubscription(): Promise<PushSubscription | undefined> {
+	if (support() !== "yes" || Notification.permission !== "granted" || (await front()) === "") return undefined;
+	return (await (await workerFor(WORKER_SCOPE))?.pushManager.getSubscription()) ?? undefined;
+}
+
+/** Ends what `oldSubscription` found, and its worker. */
+export async function dropOld(): Promise<void> {
+	const old = await workerFor(WORKER_SCOPE);
+	await (await old?.pushManager.getSubscription())?.unsubscribe();
+	await old?.unregister();
 }
 
 /** The mark of a subscription, as the server's rows carry it. */
@@ -34,12 +64,12 @@ export async function markOf({ endpoint }: PushSubscription): Promise<string> {
 
 /** Fetches the worker again, so a change of the plugin reaches it. */
 export async function refreshWorker(): Promise<void> {
-	await navigator.serviceWorker.register(WORKER_PATH, { scope: WORKER_SCOPE });
+	await register();
 }
 
 /** Signs this browser up with the server's `key`; permission is granted already. */
 export async function subscribe(key: string): Promise<NewDevice> {
-	const registration = await navigator.serviceWorker.register(WORKER_PATH, { scope: WORKER_SCOPE });
+	const registration = await register();
 	await active(registration);
 	const before = await registration.pushManager.getSubscription();
 	const applicationServerKey = bytesOf(key);

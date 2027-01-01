@@ -7,7 +7,7 @@ import { firstLine, LINE_MAX } from "../plugin/first-line.ts";
 import { isPublicAddress, publicEndpoint, publicLookup } from "../plugin/push/address.ts";
 import { encrypt, PAYLOAD_MAX, validKeys } from "../plugin/push/encrypt.ts";
 import { newVapidJwk, vapidHeader, vapidKey } from "../plugin/push/vapid.ts";
-import { OPEN_MESSAGE, WORKER_SOURCE } from "../plugin/service-worker.ts";
+import { APP, OPEN_MESSAGE, WORKER_SCOPE, WORKER_SOURCE } from "../plugin/service-worker.ts";
 import { checkVapid, decrypt } from "./push-service.ts";
 
 const bytes = (text: string) => Buffer.from(text, "base64url");
@@ -128,13 +128,14 @@ it("takes the first line of words", () => {
 });
 
 describe("the service worker", () => {
-	/** The worker's script run in a scope of its own, with `pages` open. */
-	function started(pages: { answers: boolean; focused?: boolean }[]) {
+	/** The worker's script run in a scope of its own, with `pages` open; `front`: what its address begins with. */
+	function started(pages: { answers: boolean; focused?: boolean }[], front = "") {
 		const did: string[] = [];
 		const heard = new Map<string, (event: object) => void>();
 		const scope = {
 			addEventListener: (name: string, run: (event: object) => void) => heard.set(name, run),
 			registration: {
+				scope: `https://pi.example${front}${WORKER_SCOPE}`,
 				showNotification: async (title: string, options: object) => did.push(JSON.stringify({ title, ...options })),
 			},
 			clients: {
@@ -178,6 +179,7 @@ describe("the service worker", () => {
 			"ask 0 /at/w/s",
 			"open /at/w/s",
 		]);
+		assert.deepEqual(await started([], APP)("notificationclick", tap("/at/w/s")), ["open /pwa/at/w/s"]);
 		assert.deepEqual(await started([])("notificationclick", tap("//evil.example/x")), ["open /"]);
 		assert.deepEqual(await started([])("notificationclick", tap("https://evil.example/x")), ["open /"]);
 	});

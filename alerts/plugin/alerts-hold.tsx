@@ -2,14 +2,15 @@
 // server this browser is still theirs, and goes where a tapped alert leads.
 
 import { BACKGROUND_CONTEXT, type WorkspaceId } from "@earendil-works/pi-roam/v1";
-import { navigate, useHeld } from "@earendil-works/pi-roam/v1/web";
+import { type Held, navigate, useHeld } from "@earendil-works/pi-roam/v1/web";
 import { useRoute } from "@earendil-works/pi-roam/v1/web/kit";
-import { useEffect, useSyncExternalStore } from "react";
-import { refreshWorker, subscription } from "./browser.ts";
+import { useEffect, useEffectEvent, useSyncExternalStore } from "react";
+import { dropOld, markOf, oldSubscription, refreshWorker, subscribe, subscription } from "./browser.ts";
 import { Alerts, Watching } from "./contract.ts";
 import { OPEN_MESSAGE } from "./service-worker.ts";
 
 const NOTHING = [] as const;
+const DEVICES = ["devices"] as const;
 
 export function AlertsHold() {
 	useWatching();
@@ -37,18 +38,35 @@ function isVisible(): boolean {
 }
 
 function useSeen(): void {
-	const hold = useHeld(Alerts, {}, NOTHING);
-	const seen = hold.kind === "ready" ? hold.held.plain.seen : undefined;
+	const hold = useHeld(Alerts, {}, DEVICES);
+	const mine = hold.kind === "ready" ? hold.held : undefined;
+	const seen = mine?.plain.seen;
+	const start = useEffectEvent(async () => {
+		if (mine === undefined) return;
+		await moveToApp(mine);
+		const own = await subscription();
+		if (own === undefined) return;
+		await refreshWorker();
+		await mine.plain.seen({ endpoint: own.endpoint }, BACKGROUND_CONTEXT);
+	});
 	useEffect(() => {
-		if (seen === undefined) return;
-		void (async () => {
-			const own = await subscription();
-			if (own === undefined) return;
-			await refreshWorker();
-			await seen({ endpoint: own.endpoint }, BACKGROUND_CONTEXT);
-			// Offline, or signed out meanwhile: the next page start tells it.
-		})().catch(() => {});
+		// Offline, or signed out meanwhile: the next page start tells it.
+		if (seen !== undefined) void start().catch(() => {});
 	}, [seen]);
+}
+
+/** Once in Pi's app on Android: this device signs up again with the app's own worker, and its old row goes. */
+async function moveToApp({ data, plain }: Held<typeof Alerts, typeof DEVICES>): Promise<void> {
+	const old = await oldSubscription();
+	if (old === undefined) return;
+	const mark = await markOf(old);
+	const row = data.devices.find((one) => one.mark === mark);
+	// Another person's in this browser, or removed: not this person's to turn on.
+	if (row === undefined) return;
+	await plain.add(await subscribe(await plain.key({}, BACKGROUND_CONTEXT)), BACKGROUND_CONTEXT);
+	await plain.remove({ device: row.device }, BACKGROUND_CONTEXT);
+	// Last, so that a move cut off before is made again at the next start.
+	await dropOld();
 }
 
 function useOpened(): void {

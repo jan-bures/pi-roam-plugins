@@ -32,7 +32,8 @@ messages** switches this off.
 - `sender.ts` remembers each event before sending it, then checks per person: their switches, that they may read the
   session (write in it, for a request), that they aren't looking at it, that the device is still signed in.
 - `push/` is Web Push on Node's crypto alone: RFC 8291 (encryption), RFC 8292 (VAPID), RFC 8030 (delivery).
-- `service-worker.ts` is a worker of its own under `/x/local.alerts/push/`. Pi's `/sw.js` is untouched.
+- `service-worker.ts` is a worker of its own under `/x/local.alerts/push/`, in Pi's app on
+  Android under `/pwa/x/local.alerts/push/`. Pi's `/sw.js` is untouched.
 
 ## Security
 
